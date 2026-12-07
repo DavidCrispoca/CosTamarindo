@@ -59,18 +59,21 @@ namespace CosTamarindo.UI
         private void Build(Transform card)
         {
             var rt = GetComponent<RectTransform>();
-            Place(rt, new Vector2(0f, -255f), new Vector2(620f, 180f));
+            Place(rt, new Vector2(0f, -170f), new Vector2(740f, 270f));
 
-            var font = card.GetComponentInChildren<TMP_Text>(true) != null
-                ? card.GetComponentInChildren<TMP_Text>(true).font
-                : TMP_Settings.defaultFontAsset;
+            var font = ResolveBodyFont(card);
 
-            CreateRow(rt, "Music", "Música", 38f, font, out musicSlider, out var musicButton, out musicMuteLabel);
-            CreateRow(rt, "Effects", "Efectos", -22f, font, out sfxSlider, out var sfxButton, out sfxMuteLabel);
+            CreateRow(rt, "Music", "Música", 68f, font, out musicSlider, out var musicButton, out musicMuteLabel);
+            CreateRow(rt, "Effects", "Efectos", -12f, font, out sfxSlider, out var sfxButton, out sfxMuteLabel);
 
             var hint = CreateText(rt, "Hint", "Ajusta o silencia cada sonido. Se guarda para la próxima partida.",
-                18f, font, Theme.InkSoft);
-            Place(hint.rectTransform, new Vector2(0f, -72f), new Vector2(600f, 28f));
+                24f, font, Theme.InkSoft);
+            hint.alignment = TextAlignmentOptions.Center;
+            hint.enableAutoSizing = true;
+            hint.fontSizeMin = 18f;
+            hint.fontSizeMax = 24f;
+            hint.textWrappingMode = TextWrappingModes.Normal;
+            Place(hint.rectTransform, new Vector2(0f, -96f), new Vector2(680f, 58f));
 
             musicSlider.onValueChanged.AddListener(AudioSettingsService.SetMusicVolume);
             sfxSlider.onValueChanged.AddListener(AudioSettingsService.SetSfxVolume);
@@ -78,6 +81,18 @@ namespace CosTamarindo.UI
             sfxButton.onClick.AddListener(AudioSettingsService.ToggleSfxMute);
 
             Refresh();
+        }
+
+        private static TMP_FontAsset ResolveBodyFont(Transform card)
+        {
+            var texts = card.root.GetComponentsInChildren<TMP_Text>(true);
+            foreach (var t in texts)
+            {
+                if (t.font != null && t.font.name.Contains("PatrickHand"))
+                    return t.font;
+            }
+            var fallback = card.GetComponentInChildren<TMP_Text>(true);
+            return fallback != null && fallback.font != null ? fallback.font : TMP_Settings.defaultFontAsset;
         }
 
         private void Refresh()
@@ -93,11 +108,15 @@ namespace CosTamarindo.UI
         private static void CreateRow(RectTransform parent, string name, string label, float y, TMP_FontAsset font,
             out Slider slider, out Button muteButton, out TMP_Text muteLabel)
         {
-            var title = CreateText(parent, name + "Label", label, 26f, font, Theme.Ink);
-            Place(title.rectTransform, new Vector2(-245f, y), new Vector2(130f, 40f));
+            var title = CreateText(parent, name + "Label", label, 30f, font, Theme.Ink);
+            title.enableAutoSizing = true;
+            title.fontSizeMin = 22f;
+            title.fontSizeMax = 30f;
+            title.textWrappingMode = TextWrappingModes.NoWrap;
+            Place(title.rectTransform, new Vector2(-295f, y), new Vector2(145f, 52f));
 
             slider = CreateSlider(parent, name + "Slider", y);
-            muteButton = CreateMuteButton(parent, name + "MuteButton", new Vector2(230f, y), font, out muteLabel);
+            muteButton = CreateMuteButton(parent, name + "MuteButton", new Vector2(275f, y), font, out muteLabel);
         }
 
         private static Slider CreateSlider(Transform parent, string name, float y)
@@ -105,7 +124,7 @@ namespace CosTamarindo.UI
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
-            Place(rt, new Vector2(10f, y), new Vector2(280f, 26f));
+            Place(rt, new Vector2(0f, y), new Vector2(320f, 36f));
 
             var background = new GameObject("Background", typeof(RectTransform), typeof(Image));
             background.transform.SetParent(go.transform, false);
@@ -122,7 +141,7 @@ namespace CosTamarindo.UI
             fillAreaRt.anchorMin = new Vector2(0f, 0f);
             fillAreaRt.anchorMax = new Vector2(1f, 1f);
             fillAreaRt.offsetMin = new Vector2(0f, 0f);
-            fillAreaRt.offsetMax = new Vector2(-13f, 0f);
+            fillAreaRt.offsetMax = new Vector2(-17f, 0f);
 
             var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(fillArea.transform, false);
@@ -138,13 +157,13 @@ namespace CosTamarindo.UI
             var handleAreaRt = handleArea.GetComponent<RectTransform>();
             handleAreaRt.anchorMin = Vector2.zero;
             handleAreaRt.anchorMax = Vector2.one;
-            handleAreaRt.offsetMin = new Vector2(13f, 0f);
-            handleAreaRt.offsetMax = new Vector2(-13f, 0f);
+            handleAreaRt.offsetMin = new Vector2(17f, 0f);
+            handleAreaRt.offsetMax = new Vector2(-17f, 0f);
 
             var handle = new GameObject("Handle", typeof(RectTransform), typeof(Image));
             handle.transform.SetParent(handleArea.transform, false);
             var handleRt = handle.GetComponent<RectTransform>();
-            Place(handleRt, Vector2.zero, new Vector2(26f, 34f));
+            Place(handleRt, Vector2.zero, new Vector2(34f, 46f));
             var handleImage = handle.GetComponent<Image>();
             handleImage.color = Theme.Sand;
 
@@ -166,7 +185,7 @@ namespace CosTamarindo.UI
             go.transform.SetParent(parent, false);
 
             var rt = go.GetComponent<RectTransform>();
-            Place(rt, position, new Vector2(140f, 46f));
+            Place(rt, position, new Vector2(180f, 62f));
 
             var image = go.GetComponent<Image>();
             image.color = Theme.Wood;
@@ -174,13 +193,17 @@ namespace CosTamarindo.UI
             var button = go.GetComponent<Button>();
             button.targetGraphic = image;
 
-            label = CreateText(go.transform, "Label", "Silenciar", 24f, font, Theme.Sand);
+            label = CreateText(go.transform, "Label", "Silenciar", 28f, font, Theme.Sand);
             label.alignment = TextAlignmentOptions.Center;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 20f;
+            label.fontSizeMax = 28f;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
             var labelRt = label.rectTransform;
             labelRt.anchorMin = Vector2.zero;
             labelRt.anchorMax = Vector2.one;
-            labelRt.offsetMin = Vector2.zero;
-            labelRt.offsetMax = Vector2.zero;
+            labelRt.offsetMin = new Vector2(8f, 4f);
+            labelRt.offsetMax = new Vector2(-8f, -4f);
             return button;
         }
 

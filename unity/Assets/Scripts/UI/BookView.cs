@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using CosTamarindo.Core;
 using CosTamarindo.Gameplay;
@@ -39,6 +40,10 @@ namespace CosTamarindo.UI
         private static Color CardColor => Theme.SandDark;
         private static Color InkColor => Theme.Ink;
 
+        private static BookView activeInstance;
+        public static bool AnyOpen => activeInstance != null && activeInstance.IsOpen;
+        public static int LastClosedFrame { get; private set; } = -1;
+
         private GameObject panel;
         private RectTransform gridRoot;
         private TMP_Text counterText;
@@ -50,6 +55,7 @@ namespace CosTamarindo.UI
 
         private void Awake()
         {
+            activeInstance = this;
             spritesById.Clear();
             if (itemSprites != null)
             {
@@ -63,12 +69,27 @@ namespace CosTamarindo.UI
             WireButton("BookButton", Toggle);
         }
 
+        private void OnDestroy()
+        {
+            if (activeInstance == this) activeInstance = null;
+        }
+
         private void Update()
         {
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard != null && keyboard.lKey.wasPressedThisFrame) Toggle();
+            if (keyboard == null) return;
 
-            if (IsOpen && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Close();
+            if (IsOpen && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                Close();
+                return;
+            }
+
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            var input = selected != null ? selected.GetComponent<TMP_InputField>() : null;
+            if (input != null && input.isFocused) return;
+
+            if (keyboard.lKey.wasPressedThisFrame) Toggle();
         }
 
         public void Toggle()
@@ -91,6 +112,7 @@ namespace CosTamarindo.UI
         public void Close()
         {
             if (panel != null) panel.SetActive(false);
+            LastClosedFrame = Time.frameCount;
             ResumeGame();
         }
 
@@ -139,9 +161,8 @@ namespace CosTamarindo.UI
             int rows = Mathf.CeilToInt((float)CollectibleCount / columns);
             float gridWidth = columns * cellSize.x + (columns - 1) * spacing;
             float gridHeight = rows * cellSize.y + (rows - 1) * spacing;
-            // 330 = título + contador + botón de cierre + márgenes. Con 240 la
-            // última fila quedaba debajo del botón «Cerrar».
-            cardRt.sizeDelta = new Vector2(gridWidth + 120f, gridHeight + 330f);
+            // 360 = título + contador + botón de cierre amplio + márgenes.
+            cardRt.sizeDelta = new Vector2(gridWidth + 120f, gridHeight + 360f);
 
             card.GetComponent<Image>().sprite = backgroundSprite;
             card.GetComponent<Image>().color = backgroundSprite != null ? Color.white : PanelColor;
@@ -172,23 +193,23 @@ namespace CosTamarindo.UI
             gridRoot.anchorMax = new Vector2(0.5f, 0.5f);
             gridRoot.pivot = new Vector2(0.5f, 0.5f);
             gridRoot.sizeDelta = new Vector2(gridWidth, gridHeight);
-            gridRoot.anchoredPosition = new Vector2(0f, -30f);
+            gridRoot.anchoredPosition = new Vector2(0f, -14f);
 
             // ── Botón cerrar ──
             Button close;
             if (closeSprite != null)
             {
-                close = CreateIconButton(card.transform, "CloseBookButton", closeSprite, new Vector2(72f, 72f));
+                close = CreateIconButton(card.transform, "CloseBookButton", closeSprite, new Vector2(96f, 96f));
             }
             else
             {
-                close = CreateButton(card.transform, "CloseBookButton", "Cerrar", 34f, new Vector2(240f, 68f), bodyFont);
+                close = CreateButton(card.transform, "CloseBookButton", "Cerrar", 36f, new Vector2(280f, 74f), bodyFont);
             }
             var closeRt = close.GetComponent<RectTransform>();
             closeRt.anchorMin = new Vector2(0.5f, 0f);
             closeRt.anchorMax = new Vector2(0.5f, 0f);
             closeRt.pivot = new Vector2(0.5f, 0f);
-            closeRt.anchoredPosition = new Vector2(0f, 30f);
+            closeRt.anchoredPosition = new Vector2(0f, 28f);
             close.onClick.AddListener(Close);
 
             panel.SetActive(false);
@@ -261,8 +282,8 @@ namespace CosTamarindo.UI
             portraitRt.anchorMin = new Vector2(0.5f, 0.5f);
             portraitRt.anchorMax = new Vector2(0.5f, 0.5f);
             portraitRt.pivot = new Vector2(0.5f, 0.5f);
-            portraitRt.sizeDelta = new Vector2(cellSize.x * 0.70f, cellSize.y * 0.58f);
-            portraitRt.anchoredPosition = new Vector2(0f, cellSize.y * 0.19f);
+            portraitRt.sizeDelta = new Vector2(cellSize.x * 0.66f, cellSize.y * 0.52f);
+            portraitRt.anchoredPosition = new Vector2(0f, cellSize.y * 0.21f);
 
             var image = portrait.GetComponent<Image>();
             image.preserveAspect = true;
@@ -294,21 +315,26 @@ namespace CosTamarindo.UI
             // ── Nombre o incógnita ──
             string label = isUnlocked ? def.DisplayName : "???";
             var nameText = CreateText(
-                cell.transform, "Name", label, 26f,
+                cell.transform, "Name", label, 24f,
                 isUnlocked ? bodyFont : displayFont,
                 isUnlocked ? InkColor : Theme.InkSoft);
+            nameText.enableAutoSizing = true;
+            nameText.fontSizeMin = 17f;
+            nameText.fontSizeMax = 24f;
+            nameText.textWrappingMode = TextWrappingModes.Normal;
+            nameText.overflowMode = TextOverflowModes.Ellipsis;
 
             var nameRt = nameText.rectTransform;
             nameRt.anchorMin = new Vector2(0.5f, 0f);
             nameRt.anchorMax = new Vector2(0.5f, 0f);
             nameRt.pivot = new Vector2(0.5f, 0f);
             // Alto suficiente para dos líneas («Limonada de coco» no cabía en una).
-            nameRt.sizeDelta = new Vector2(cellSize.x - 12f, 64f);
+            nameRt.sizeDelta = new Vector2(cellSize.x - 16f, 64f);
             nameRt.anchoredPosition = new Vector2(0f, 6f);
 
             if (isUnlocked && def.Kind == ItemKind.Danger)
             {
-                var danger = CreateText(cell.transform, "Danger", "\u26A0", 26f, displayFont, Theme.Error);
+                var danger = CreateText(cell.transform, "Danger", "!", 28f, displayFont, Theme.Error);
                 var dangerRt = danger.rectTransform;
                 dangerRt.anchorMin = new Vector2(1f, 1f);
                 dangerRt.anchorMax = new Vector2(1f, 1f);

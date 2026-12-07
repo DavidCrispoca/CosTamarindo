@@ -79,8 +79,8 @@ namespace CosTamarindo.EditorTools
             subtitle.rectTransform.sizeDelta = new Vector2(700f, 50f);
 
             var status = CreateText(cardContent, "StatusText",
-                "Juegas de forma anónima. Si entras al top 5, puedes reclamar tu nombre.",
-                34f, TextAlignmentOptions.Center, bodyFont);
+                "Juegas de forma anónima. Si entras al top 5, puedes reclamar tu nombre con un PIN.",
+                26f, TextAlignmentOptions.Center, bodyFont);
             status.rectTransform.anchoredPosition = new Vector2(0f, 0f);
             status.rectTransform.sizeDelta = new Vector2(700f, 120f);
             status.color = Theme.InkSoft;
@@ -97,7 +97,6 @@ namespace CosTamarindo.EditorTools
             var controller = canvasGo.AddComponent<LoginController>();
             SetObject(controller, "statusText", status);
             SetObject(controller, "enterButton", enter);
-            // usernameInput/pinInput quedan sin asignar: el flujo ya no los usa.
             SetProperty(controller, "gameSceneName", "Game");
 
             EditorSceneManager.MarkSceneDirty(scene);

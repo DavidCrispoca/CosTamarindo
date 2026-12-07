@@ -19,8 +19,6 @@ namespace CosTamarindo.UI
     public sealed class LoginController : MonoBehaviour
     {
         [Header("Referencias")]
-        [SerializeField] private TMP_InputField usernameInput;
-        [SerializeField] private TMP_InputField pinInput;
         [SerializeField] private TMP_Text statusText;
         [SerializeField] private Button enterButton;
 
@@ -36,25 +34,10 @@ namespace CosTamarindo.UI
         private void Awake()
         {
             if (enterButton != null) enterButton.onClick.AddListener(Submit);
-            if (pinInput != null) pinInput.onSubmit.AddListener(_ => Submit());
-            if (usernameInput != null) usernameInput.onSubmit.AddListener(_ => Submit());
 
             // Flujo actualizado: se juega de forma anónima. Si el puntaje entra al
             // top 5, el nombre + PIN se piden al final para reclamarlo.
-            SetStatus("Juegas de forma anónima. Si entras al top 5, puedes reclamar tu nombre.", InfoColor);
-
-            if (pinInput != null)
-            {
-                pinInput.contentType = TMP_InputField.ContentType.Password;
-                pinInput.characterLimit = 6;
-                pinInput.ForceLabelUpdate();
-            }
-
-            if (usernameInput != null)
-            {
-                usernameInput.characterLimit = 16;
-                usernameInput.ActivateInputField();
-            }
+            SetStatus("Juegas de forma anónima. Si entras al top 5, puedes reclamar tu nombre con un PIN.", InfoColor);
         }
 
         private void Update()

@@ -3,6 +3,7 @@
     "rootNamespace": "CosTamarindo.Tests",
     "references": [
         "CosTamarindo",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

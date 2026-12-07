@@ -533,11 +533,14 @@ namespace CosTamarindo.UI
             var bodyGo = new GameObject("Body", typeof(RectTransform), typeof(TextMeshProUGUI));
             bodyGo.transform.SetParent(bubbleGo.transform, false);
             bodyText = bodyGo.GetComponent<TextMeshProUGUI>();
-            bodyText.fontSize = 32f;
+            bodyText.fontSize = 30f;
+            bodyText.enableAutoSizing = true;
+            bodyText.fontSizeMin = 20f;
+            bodyText.fontSizeMax = 30f;
             bodyText.color = Theme.White;
             bodyText.alignment = TextAlignmentOptions.TopLeft;
             bodyText.textWrappingMode = TextWrappingModes.Normal;
-            bodyText.overflowMode = TextOverflowModes.Truncate;
+            bodyText.overflowMode = TextOverflowModes.Ellipsis;
             bodyText.raycastTarget = false;
             if (TMP_Settings.defaultFontAsset != null) bodyText.font = TMP_Settings.defaultFontAsset;
 

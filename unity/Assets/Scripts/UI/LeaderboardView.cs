@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using CosTamarindo.Core;
 using CosTamarindo.Net;
@@ -31,13 +32,17 @@ namespace CosTamarindo.UI
         [SerializeField] private Sprite closeSprite;
 
         [Header("Disposición")]
-        [SerializeField] private Vector2 cardSize = new Vector2(700f, 720f);
-        [SerializeField] private float rowHeight = 84f;
-        [SerializeField] private float rowSpacing = 12f;
+        [SerializeField] private Vector2 cardSize = new Vector2(780f, 790f);
+        [SerializeField] private float rowHeight = 78f;
+        [SerializeField] private float rowSpacing = 10f;
+
+        private static LeaderboardView activeInstance;
+        public static bool AnyOpen => activeInstance != null && activeInstance.IsOpen;
+        public static int LastClosedFrame { get; private set; } = -1;
 
         private static Color PanelColor => Theme.WithAlpha(Theme.Sand, 0.98f);
         private static Color InkColor => Theme.Ink;
-        private static Color RowColor => Theme.WithAlpha(Theme.SandDark, 0.42f);
+        private static Color RowColor => Theme.WithAlpha(Theme.SandDark, 0.55f);
         private static Color MeColor => Theme.WithAlpha(Theme.Gold, 0.55f);
 
         private GameObject panel;
@@ -50,9 +55,16 @@ namespace CosTamarindo.UI
 
         private void Awake()
         {
+            activeInstance = this;
             BuildInterface();
             WireButton("LeaderboardButton", Toggle); // por si existe en la escena
             EnsureHudButton();                       // y lo crea junto al botón «Libro»
+            EnsureGameOverButton();                  // acceso directo al Top 5 al terminar
+        }
+
+        private void OnDestroy()
+        {
+            if (activeInstance == this) activeInstance = null;
         }
 
         private void Update()
@@ -60,8 +72,22 @@ namespace CosTamarindo.UI
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard == null) return;
 
+            if (IsOpen && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                Close();
+                return;
+            }
+
+            if (IsTypingInInputField()) return;
             if (keyboard.kKey.wasPressedThisFrame) Toggle();
-            if (IsOpen && keyboard.escapeKey.wasPressedThisFrame) Close();
+        }
+
+        private static bool IsTypingInInputField()
+        {
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (selected == null) return false;
+            var input = selected.GetComponent<TMP_InputField>();
+            return input != null && input.isFocused;
         }
 
         public void Toggle()
@@ -82,6 +108,7 @@ namespace CosTamarindo.UI
         public void Close()
         {
             if (panel != null) panel.SetActive(false);
+            LastClosedFrame = Time.frameCount;
             if (loadRoutine != null) { StopCoroutine(loadRoutine); loadRoutine = null; }
             ResumeGame();
         }
@@ -182,8 +209,8 @@ namespace CosTamarindo.UI
                 titleRt.anchorMin = new Vector2(0.5f, 1f);
                 titleRt.anchorMax = new Vector2(0.5f, 1f);
                 titleRt.pivot = new Vector2(0.5f, 1f);
-                titleRt.sizeDelta = new Vector2(360f, 110f);
-                titleRt.anchoredPosition = new Vector2(0f, -28f);
+                titleRt.sizeDelta = new Vector2(340f, 68f);
+                titleRt.anchoredPosition = new Vector2(0f, -34f);
                 var img = titleImg.GetComponent<Image>();
                 img.sprite = titleSprite;
                 img.color = Color.white;
@@ -192,22 +219,25 @@ namespace CosTamarindo.UI
             }
             else
             {
-                var title = CreateText(card.transform, "Title", "Top 5", 64f, displayFont, InkColor);
+                var title = CreateText(card.transform, "Title", "Top 5", 56f, displayFont, InkColor);
                 var titleRt = title.rectTransform;
                 titleRt.anchorMin = new Vector2(0.5f, 1f);
                 titleRt.anchorMax = new Vector2(0.5f, 1f);
                 titleRt.pivot = new Vector2(0.5f, 1f);
-                titleRt.sizeDelta = new Vector2(cardSize.x - 80f, 72f);
-                titleRt.anchoredPosition = new Vector2(0f, -28f);
+                titleRt.sizeDelta = new Vector2(cardSize.x - 96f, 68f);
+                titleRt.anchoredPosition = new Vector2(0f, -34f);
             }
 
-            var subtitle = CreateText(card.transform, "Subtitle", "Mejores puntajes", 32f, bodyFont, Theme.InkSoft);
+            var subtitle = CreateText(card.transform, "Subtitle", "Mejores puntajes", 28f, bodyFont, Theme.InkSoft);
+            subtitle.enableAutoSizing = true;
+            subtitle.fontSizeMin = 20f;
+            subtitle.fontSizeMax = 28f;
             var subtitleRt = subtitle.rectTransform;
             subtitleRt.anchorMin = new Vector2(0.5f, 1f);
             subtitleRt.anchorMax = new Vector2(0.5f, 1f);
             subtitleRt.pivot = new Vector2(0.5f, 1f);
-            subtitleRt.sizeDelta = new Vector2(cardSize.x - 80f, 44f);
-            subtitleRt.anchoredPosition = new Vector2(0f, -100f);
+            subtitleRt.sizeDelta = new Vector2(cardSize.x - 96f, 38f);
+            subtitleRt.anchoredPosition = new Vector2(0f, -106f);
 
             // ── Contenedor de filas ──
             var rows = new GameObject("Rows", typeof(RectTransform));
@@ -217,33 +247,37 @@ namespace CosTamarindo.UI
             rowsRt.anchorMin = new Vector2(0.5f, 1f);
             rowsRt.anchorMax = new Vector2(0.5f, 1f);
             rowsRt.pivot = new Vector2(0.5f, 1f);
-            rowsRt.sizeDelta = new Vector2(cardSize.x - 80f, 5f * (rowHeight + rowSpacing));
+            rowsRt.sizeDelta = new Vector2(cardSize.x - 96f, 5f * rowHeight + 4f * rowSpacing);
             rowsRt.anchoredPosition = new Vector2(0f, -156f);
 
             // ── Estado (cargando / vacío / error) ──
-            statusText = CreateText(card.transform, "Status", string.Empty, 30f, bodyFont, Theme.InkSoft);
+            statusText = CreateText(card.transform, "Status", string.Empty, 28f, bodyFont, Theme.InkSoft);
+            statusText.enableAutoSizing = true;
+            statusText.fontSizeMin = 20f;
+            statusText.fontSizeMax = 28f;
+            statusText.textWrappingMode = TextWrappingModes.Normal;
             var statusRt = statusText.rectTransform;
-            statusRt.anchorMin = new Vector2(0.5f, 0f);
-            statusRt.anchorMax = new Vector2(0.5f, 0f);
-            statusRt.pivot = new Vector2(0.5f, 0f);
-            statusRt.sizeDelta = new Vector2(cardSize.x - 80f, 90f);
-            statusRt.anchoredPosition = new Vector2(0f, 96f);
+            statusRt.anchorMin = new Vector2(0.5f, 1f);
+            statusRt.anchorMax = new Vector2(0.5f, 1f);
+            statusRt.pivot = new Vector2(0.5f, 0.5f);
+            statusRt.sizeDelta = new Vector2(cardSize.x - 110f, 140f);
+            statusRt.anchoredPosition = new Vector2(0f, -350f);
 
             // ── Botón cerrar ──
             Button close;
             if (closeSprite != null)
             {
-                close = CreateIconButton(card.transform, "CloseLeaderboardButton", closeSprite, new Vector2(72f, 72f));
+                close = CreateIconButton(card.transform, "CloseLeaderboardButton", closeSprite, new Vector2(96f, 96f));
             }
             else
             {
-                close = CreateButton(card.transform, "CloseLeaderboardButton", "Cerrar", 32f, new Vector2(240f, 64f), bodyFont);
+                close = CreateButton(card.transform, "CloseLeaderboardButton", "Cerrar", 34f, new Vector2(280f, 74f), bodyFont);
             }
             var closeRt = close.GetComponent<RectTransform>();
             closeRt.anchorMin = new Vector2(0.5f, 0f);
             closeRt.anchorMax = new Vector2(0.5f, 0f);
             closeRt.pivot = new Vector2(0.5f, 0f);
-            closeRt.anchoredPosition = new Vector2(0f, 24f);
+            closeRt.anchoredPosition = new Vector2(0f, 30f);
             close.onClick.AddListener(Close);
 
             panel.SetActive(false);
@@ -251,7 +285,7 @@ namespace CosTamarindo.UI
 
         private void BuildRows(LeaderboardEntry[] entries)
         {
-            float width = cardSize.x - 80f;
+            float width = cardSize.x - 96f;
             float y = 0f;
 
             for (int i = 0; i < entries.Length; i++)
@@ -273,39 +307,49 @@ namespace CosTamarindo.UI
                 row.GetComponent<Image>().raycastTarget = false;
 
                 // Número de puesto
-                var rank = CreateText(row.transform, "Rank", (e.rank_position > 0 ? e.rank_position : i + 1).ToString(),
-                    40f, displayFont, InkColor);
+                var rank = CreateText(
+                    row.transform, "Rank", "#" + (e.rank_position > 0 ? e.rank_position : i + 1),
+                    36f, displayFont, InkColor);
                 var rankRt = rank.rectTransform;
-                rankRt.anchorMin = new Vector2(0f, 0.5f);
-                rankRt.anchorMax = new Vector2(0f, 0.5f);
+                rankRt.anchorMin = new Vector2(0f, 0f);
+                rankRt.anchorMax = new Vector2(0f, 1f);
                 rankRt.pivot = new Vector2(0f, 0.5f);
-                rankRt.sizeDelta = new Vector2(90f, rowHeight);
-                rankRt.anchoredPosition = new Vector2(18f, 0f);
-                rank.alignment = TextAlignmentOptions.Left;
+                rankRt.offsetMin = new Vector2(18f, 4f);
+                rankRt.offsetMax = new Vector2(90f, -4f);
+                rank.alignment = TextAlignmentOptions.MidlineLeft;
+                rank.enableAutoSizing = true;
+                rank.fontSizeMin = 22f;
+                rank.fontSizeMax = 36f;
 
                 // Nombre
                 string name = string.IsNullOrEmpty(e.username) ? "—" : e.username;
-                var nameText = CreateText(row.transform, "Name", name, 34f, bodyFont, InkColor);
+                var nameText = CreateText(row.transform, "Name", name, 32f, bodyFont, InkColor);
                 var nameRt = nameText.rectTransform;
-                nameRt.anchorMin = new Vector2(0f, 0.5f);
-                nameRt.anchorMax = new Vector2(1f, 0.5f);
-                nameRt.pivot = new Vector2(0f, 0.5f);
-                nameRt.offsetMin = new Vector2(116f, 0f);
-                nameRt.offsetMax = new Vector2(-150f, 0f);
-                nameText.alignment = TextAlignmentOptions.Left;
+                nameRt.anchorMin = new Vector2(0f, 0f);
+                nameRt.anchorMax = new Vector2(1f, 1f);
+                nameRt.pivot = new Vector2(0.5f, 0.5f);
+                nameRt.offsetMin = new Vector2(96f, 6f);
+                nameRt.offsetMax = new Vector2(-156f, -6f);
+                nameText.alignment = TextAlignmentOptions.MidlineLeft;
                 nameText.enableAutoSizing = true;
-                nameText.fontSizeMin = 24f;
-                nameText.fontSizeMax = 34f;
+                nameText.fontSizeMin = 20f;
+                nameText.fontSizeMax = 32f;
+                nameText.textWrappingMode = TextWrappingModes.NoWrap;
+                nameText.overflowMode = TextOverflowModes.Ellipsis;
 
                 // Puntaje
-                var score = CreateText(row.transform, "Score", e.best_score.ToString(), 40f, displayFont, InkColor);
+                var score = CreateText(row.transform, "Score", e.best_score.ToString(), 36f, displayFont, InkColor);
                 var scoreRt = score.rectTransform;
-                scoreRt.anchorMin = new Vector2(1f, 0.5f);
-                scoreRt.anchorMax = new Vector2(1f, 0.5f);
+                scoreRt.anchorMin = new Vector2(1f, 0f);
+                scoreRt.anchorMax = new Vector2(1f, 1f);
                 scoreRt.pivot = new Vector2(1f, 0.5f);
-                scoreRt.sizeDelta = new Vector2(140f, rowHeight);
-                scoreRt.anchoredPosition = new Vector2(-18f, 0f);
-                score.alignment = TextAlignmentOptions.Right;
+                scoreRt.offsetMin = new Vector2(-148f, 4f);
+                scoreRt.offsetMax = new Vector2(-18f, -4f);
+                score.alignment = TextAlignmentOptions.MidlineRight;
+                score.enableAutoSizing = true;
+                score.fontSizeMin = 22f;
+                score.fontSizeMax = 36f;
+                score.textWrappingMode = TextWrappingModes.NoWrap;
 
                 y -= rowHeight + rowSpacing;
             }
@@ -318,11 +362,11 @@ namespace CosTamarindo.UI
             // Crea «Top 5» junto al botón «Libro» del HUD, sin depender de la escena.
             var book = GameObject.Find("BookButton");
             if (book == null) return;
-            if (GameObject.Find("LeaderboardButton") != null) return;
 
             var parent = book.transform.parent;
             var bookRt = book.GetComponent<RectTransform>();
             if (parent == null || bookRt == null) return;
+            if (parent.Find("LeaderboardButton") != null) return;
 
             var go = new GameObject("LeaderboardButton", typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
@@ -332,7 +376,7 @@ namespace CosTamarindo.UI
             rt.anchorMax = bookRt.anchorMax;
             rt.pivot = bookRt.pivot;
             rt.sizeDelta = bookRt.sizeDelta;
-            rt.anchoredPosition = bookRt.anchoredPosition + new Vector2(0f, -76f);
+            rt.anchoredPosition = bookRt.anchoredPosition + new Vector2(0f, -(bookRt.sizeDelta.y + 14f));
 
             var image = go.GetComponent<Image>();
             image.color = Theme.Wood;
@@ -341,12 +385,40 @@ namespace CosTamarindo.UI
             button.targetGraphic = image;
             button.onClick.AddListener(Toggle);
 
-            var label = CreateText(go.transform, "Label", "Top 5", 30f, bodyFont, Theme.Sand);
+            var label = CreateText(go.transform, "Label", "Top 5", 38f, bodyFont, Theme.Sand);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 24f;
+            label.fontSizeMax = 38f;
             var labelRt = label.rectTransform;
             labelRt.anchorMin = Vector2.zero;
             labelRt.anchorMax = Vector2.one;
-            labelRt.offsetMin = Vector2.zero;
-            labelRt.offsetMax = Vector2.zero;
+            labelRt.offsetMin = new Vector2(8f, 4f);
+            labelRt.offsetMax = new Vector2(-8f, -4f);
+        }
+
+        private void EnsureGameOverButton()
+        {
+            var retry = transform.root.Find("GameOverPanel/Card/RetryButton");
+            if (retry == null) return;
+
+            var card = retry.parent;
+            if (card.Find("GameOverLeaderboardButton") != null) return;
+
+            var button = CreateButton(card, "GameOverLeaderboardButton", "Top 5", 36f, new Vector2(230f, 80f), bodyFont);
+            var rt = button.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(265f, -362f);
+
+            var label = button.GetComponentInChildren<TMP_Text>();
+            if (label != null)
+            {
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 24f;
+                label.fontSizeMax = 36f;
+            }
+            button.onClick.AddListener(Toggle);
         }
 
         private ApiClient FindApiClient()

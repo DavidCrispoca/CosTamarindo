@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using CosTamarindo.Core;
@@ -54,9 +55,8 @@ namespace CosTamarindo.UI
             WireButton("ResumeButton", Resume);
             WireButton("RestartButton", Restart);
             WireButton("RetryButton", Restart);
-            WireButton("MenuButton", Restart);
+            WireButton("MenuButton", ReturnToMenu);
             WireButton("ClaimButton", SubmitClaim);
-            if (claimButton != null) claimButton.onClick.AddListener(SubmitClaim);
 
             if (claimPinInput != null)
             {
@@ -96,15 +96,29 @@ namespace CosTamarindo.UI
         {
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard == null) return;
+            if (IsTypingInInputField()) return;
+            if (BookView.AnyOpen || LeaderboardView.AnyOpen
+                || BookView.LastClosedFrame == Time.frameCount
+                || LeaderboardView.LastClosedFrame == Time.frameCount) return;
 
             if (keyboard.escapeKey.wasPressedThisFrame || keyboard.pKey.wasPressedThisFrame)
                 TogglePause();
         }
 
+        private static bool IsTypingInInputField()
+        {
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (selected == null) return false;
+            var input = selected.GetComponent<TMP_InputField>();
+            return input != null && input.isFocused;
+        }
+
         private void HandleStateChanged(GameState state)
         {
-            if (pausePanel != null) pausePanel.SetActive(state == GameState.Paused);
-            if (gameOverPanel != null) gameOverPanel.SetActive(state == GameState.GameOver);
+            if (pausePanel != null)
+                pausePanel.SetActive(state == GameState.Paused && !BookView.AnyOpen && !LeaderboardView.AnyOpen);
+            if (gameOverPanel != null)
+                gameOverPanel.SetActive(state == GameState.GameOver);
         }
 
         private void HandleMatchEnded(int score)
@@ -152,7 +166,7 @@ namespace CosTamarindo.UI
             int durationMs = gm != null ? gm.ElapsedMs : 0;
             int catches = gm != null ? gm.TotalCatches : 0;
             if (catches < 0) catches = 0;
-            if (durationMs <= 0) durationMs = 1; // evita división/casos borde en firma coherente
+            if (durationMs < 1000) durationMs = 1000; // el contrato exige >= 1000 ms
 
             string signature = ScoreSigner.SignSessionHex(
                 currentSession.session_key, currentSession.session_id, score, durationMs, catches, currentSession.nonce);
@@ -312,6 +326,15 @@ namespace CosTamarindo.UI
         {
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+
+        private void ReturnToMenu()
+        {
+            Time.timeScale = 1f;
+            if (Application.CanStreamedLevelBeLoaded("Login"))
+                SceneManager.LoadScene("Login", LoadSceneMode.Single);
+            else
+                SceneManager.LoadScene(0, LoadSceneMode.Single);
         }
 
         private ApiClient EnsureApiClient()

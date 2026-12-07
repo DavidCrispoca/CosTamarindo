@@ -1,11 +1,14 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using CosTamarindo.Auth;
 using CosTamarindo.Core;
 using CosTamarindo.Gameplay;
+using CosTamarindo.Net;
 using CosTamarindo.UI;
 
 namespace CosTamarindo.Tests
@@ -186,6 +189,97 @@ namespace CosTamarindo.Tests
             CollectionBook.ResetAll(new[] { basura.Id });
             gm.RegisterCatch(basura);
             Assert.IsFalse(CollectionBook.IsUnlocked(basura.Id), "La basura no entra al Libro.");
+        }
+
+        [UnityTest]
+        public IEnumerator LoginScene_InstructionsAreReadableAndEscapedCorrectly()
+        {
+            yield return SceneManager.LoadSceneAsync("Login");
+            yield return null;
+
+            var go = GameObject.Find("StatusText (1)");
+            Assert.IsNotNull(go, "La escena Login debe tener el texto de instrucciones.");
+
+            var tmp = go.GetComponent<TMP_Text>();
+            Assert.IsNotNull(tmp);
+            Assert.IsFalse(tmp.text.Contains("\\xE9") || tmp.text.Contains("/xE9"),
+                "El texto no debe mostrar secuencias escapadas literalmente.");
+            Assert.IsTrue(tmp.text.Contains("Muévete"),
+                "Las instrucciones deben explicar claramente cómo mover a la Palenquera.");
+            Assert.AreEqual(0f, tmp.margin.z, 0.01f, "El margen derecho no debe desbordar la tarjeta.");
+        }
+
+        [UnityTest]
+        public IEnumerator Leaderboard_OpensCleanlyWithoutPauseOverlay_AndBuildsNonZeroRows()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneName);
+            yield return null;
+            yield return null;
+
+            var lb = Object.FindFirstObjectByType<LeaderboardView>();
+            Assert.IsNotNull(lb, "La escena Game debe tener LeaderboardView.");
+
+            lb.Open();
+            yield return null;
+            Assert.IsTrue(lb.IsOpen);
+            Assert.IsTrue(LeaderboardView.AnyOpen);
+
+            var pausePanel = GameObject.Find("PausePanel");
+            Assert.IsNull(pausePanel, "PausePanel no debe quedar activo encima/detrás del Top 5.");
+
+            var buildRows = typeof(LeaderboardView).GetMethod(
+                "BuildRows",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(buildRows);
+
+            var sample = new[]
+            {
+                new LeaderboardEntry { rank_position = 1, username = "SantyCrispoca", best_score = 2124, is_me = false },
+                new LeaderboardEntry { rank_position = 2, username = "Aleja", best_score = 2013, is_me = true },
+            };
+            buildRows.Invoke(lb, new object[] { sample });
+            Canvas.ForceUpdateCanvases();
+
+            var row = GameObject.Find("Row_1");
+            Assert.IsNotNull(row);
+            foreach (var childName in new[] { "Rank", "Name", "Score" })
+            {
+                var rt = row.transform.Find(childName)?.GetComponent<RectTransform>();
+                Assert.IsNotNull(rt, $"La fila debe contener {childName}.");
+                Assert.Greater(rt.rect.height, 30f, $"{childName} debe tener alto visible (> 30px).");
+            }
+
+            lb.Close();
+            yield return null;
+            Assert.IsFalse(lb.IsOpen);
+        }
+
+        [UnityTest]
+        public IEnumerator PauseAudioSettings_InstallsInsidePauseCardBounds()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneName);
+            yield return null;
+            yield return null;
+
+            var gm = GameManager.Instance;
+            gm.Pause();
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            var pausePanel = GameObject.Find("PausePanel");
+            Assert.IsNotNull(pausePanel, "PausePanel debe estar activo al pausar.");
+
+            var card = pausePanel.transform.Find("Card")?.GetComponent<RectTransform>();
+            var audio = card != null ? card.Find("PauseAudioSettings")?.GetComponent<RectTransform>() : null;
+            Assert.IsNotNull(card);
+            Assert.IsNotNull(audio, "PauseAudioSettings debe instalarse dentro de PausePanel/Card.");
+
+            float cardBottom = -card.rect.height * 0.5f;
+            float audioBottom = audio.anchoredPosition.y - audio.rect.height * 0.5f;
+            Assert.Greater(audioBottom, cardBottom + 16f,
+                "Los controles de audio deben quedar dentro de la tarjeta de pausa.");
+
+            gm.Resume();
         }
     }
 }
