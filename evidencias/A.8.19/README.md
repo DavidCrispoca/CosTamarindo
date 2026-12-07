@@ -1,12 +1,12 @@
 # A.8.19 — Seguridad en la instalación — evidencia
 
 > **Control:** ISO/IEC 27001:2022 A.8.19 — *Security of information in installation*
-> **Fecha de ejecución:** 2026-11-25
+> **Fecha de ejecución:** 2026-12-06
 > **Herramientas:** `Get-FileHash` (SHA-256), GnuPG 2.5.24
-> **Estado:** ⚠️ `SHA256SUMS` regenerado sobre el build con controles de audio (2026-11-25);
-> la firma GPG quedó pendiente de re-firma (la clave privada vive en el keyring de la división
-> Security y no está disponible en este equipo). El `.asc` actual corresponde a una versión
-> anterior del build.
+> **Estado:** ⚠️ `SHA256SUMS` regenerado sobre el build WebGL actualizado (2026-12-06,
+> correcciones de UI y leaderboard); la firma GPG quedó pendiente de re-firma (la clave
+> privada vive en el keyring de la división Security y no está disponible en este equipo).
+> El `.asc` actual corresponde a una versión anterior del build.
 > **Riesgo asociado:** R-07 (reemplazo o manipulación del artefacto desplegado).
 
 ---
@@ -59,7 +59,7 @@ gpg --verify evidencias/A.8.19/SHA256SUMS.asc evidencias/A.8.19/SHA256SUMS
 | Comando | `Get-FileHash -Algorithm SHA256 -LiteralPath deploy\render\webgl\Build\<archivo>` + `gpg --verify SHA256SUMS.asc SHA256SUMS` |
 | Resultado esperado | Hash coincide y firma GPG válida |
 | Resultado observado | Los hashes coinciden con el build versionado; la firma `.asc` es anterior al último `SHA256SUMS` y este equipo tampoco tiene importada la clave pública, así que no se puede dar por verificada |
-| Fecha/hora | 2026-11-25 |
+| Fecha/hora | 2026-12-06 |
 
 ---
 
@@ -88,7 +88,7 @@ gpg --verify evidencias/A.8.19/SHA256SUMS.asc evidencias/A.8.19/SHA256SUMS
 
 ## 7. Checklist de cierre
 
-- [x] `SHA256SUMS` generado sobre el artefacto versionado (regenerado el 2026-11-25).
+- [x] `SHA256SUMS` generado sobre el artefacto versionado (regenerado el 2026-12-06).
 - [ ] Firma GPG del `SHA256SUMS` (pendiente de re-firma tras el rebuild; clave en la división Security).
 - [x] Clave pública versionada para verificación.
 - [ ] Verificación de integridad automática en el procedimiento de despliegue.

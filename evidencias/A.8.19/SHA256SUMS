@@ -1,5 +1,5 @@
-# SHA256SUMS - build WebGL de deploy/render/webgl/Build (generado 2026-11-25 tras control de audio)
-ad7255890b959c90c797cff3e693f3cd35f51060bf91acfdeca3abed84621f99  webgl.data.gz
-fb56baea3253707025933e8cdb67fb88802851364d0014c1e17b17d6c292279d  webgl.framework.js.gz
-0f87cb058e8153f960dcb7cb681c7ec20b65526ecbe9109567935bff495fc93f  webgl.loader.js
-f8ef5723fde22f898313f5d4c9cf3755c6c8b51deddbaf8585ef6f34e6794bfe  webgl.wasm.gz
+# SHA256SUMS - build WebGL de deploy/render/webgl/Build (generado 2026-12-06 tras correcciones de UI, botones y leaderboard)
+c36477fdf00b1c139029966b77ececc3ee622d508a7e357e59526057a2df0129  webgl.data.gz
+7cf438be07eef5ffc3077790d8285677f96d0196d066caa991d52b07dd1a6526  webgl.framework.js.gz
+abb0826a90adefac20c1af856c831612cc4b53ae72d09049d30dc461d37ed518  webgl.loader.js
+b38465480c6c36f9c5a9e285784ba954c6e6304f3081cb0d385573c8ff390a8b  webgl.wasm.gz
