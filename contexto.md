@@ -177,7 +177,7 @@ perfil `security` no está levantado en este equipo.
 - **Bloqueo progresivo:** 5 fallos consecutivos → `60 s` (`423`, `Retry-After`), persistido en
   `login_attempts`.
 - **Firma del puntaje:** `hex(HMAC-SHA256(session_key, "{session_id}|{score}|{duration_ms}|{catches}|{nonce}"))`.
-  Techos del servidor: `score ≤ s×12`, `score ≤ catches×25`, `catches ≤ s×3`.
+  Techos del servidor: `score ≤ s×40`, `score ≤ catches×25`, `catches ≤ s×3`.
 - **Sesión de un solo uso:** el replay devuelve `session_used`.
 - **Diálogo cosmético:** `/api/dialog` acepta token opcional y **nunca** altera puntaje, vidas ni
   estado de partida.
